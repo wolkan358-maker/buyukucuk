@@ -34,7 +34,7 @@
   .b-next { background: #2563eb; width: 100%; font-size: 1.05rem; }
   .b-match { background: #9333ea; width: 100%; font-size: 1.05rem; }
   .b-rst { background: #475569; }
-  .info { font-size: 0.85rem; color: #94a3b8; margin-top: 16px; padding-top: 12px; border-top: 1px solid #2a3650; line-height: 1.7; }
+  .footer-bar { margin-top: 18px; padding-top: 12px; border-top: 1px solid #2a3650; display: flex; justify-content: flex-end; }
   .room-box { background: #0f172a; border: 1px dashed #3b82f6; border-radius: 10px; padding: 14px; }
   .room-code { font-size: 1.6rem; font-weight: 800; color: #facc15; letter-spacing: 3px; margin: 6px 0; user-select: all; }
   .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-top: 6px; }
@@ -99,13 +99,8 @@
     <button class="btn b-next" id="nextBtn" onclick="requestNext()">Sonraki Tura Geç</button>
   </div>
 
-  <div class="info">
-    <div>Senin Deste Kalan: <b id="pD"></b></div>
-    <div>Rakip Deste Kalan: <b id="aD"></b></div>
-    <div>Rakip Elindeki Kartlar: <b id="aH"></b></div>
-    <div style="margin-top:10px;text-align:right">
-      <button class="btn b-rst" style="padding:6px 12px;font-size:0.8rem" onclick="leaveGame()">Ana Menü</button>
-    </div>
+  <div class="footer-bar">
+    <button class="btn b-rst" style="padding:6px 12px;font-size:0.8rem" onclick="leaveGame()">Ana Menü</button>
   </div>
 </div>
 
@@ -523,9 +518,6 @@ function showArea(id) {
 function refresh() {
   $("pC").textContent = pC;
   $("aC").textContent = aC;
-  $("pD").textContent = pD.join(", ") || "Bitti";
-  $("aD").textContent = aD.join(", ") || "Bitti";
-  $("aH").textContent = aH.join(", ");
 
   const hb = $("handBox");
   hb.innerHTML = "";
