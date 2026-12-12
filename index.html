@@ -109,6 +109,9 @@ let mode = "bot";
 let isHost = true;
 let peer = null;
 let conn = null;
+let searchCanceled = false;
+let qmLoopTimer = null;
+let matchStarted = false;
 let r, pC, aC, pH, aH, pD, aD, dCard;
 let myPlayedCard = null;
 let oppPlayedCard = null;
@@ -124,8 +127,20 @@ function popRand(arr) {
 }
 
 function cleanupPeer() {
-  if (conn) { try { conn.close(); } catch(e) {} conn = null; }
-  if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+  searchCanceled = true;
+  matchStarted = false;
+  if (qmLoopTimer) {
+    clearTimeout(qmLoopTimer);
+    qmLoopTimer = null;
+  }
+  if (conn) {
+    try { conn.off("close"); conn.close(); } catch(e) {}
+    conn = null;
+  }
+  if (peer) {
+    try { peer.destroy(); } catch(e) {}
+    peer = null;
+  }
 }
 
 function cancelLobby() {
@@ -153,84 +168,168 @@ function checkPeerLib() {
 function quickMatch() {
   if (!checkPeerLib()) return;
   cleanupPeer();
+  searchCanceled = false;
+  matchStarted = false;
   $("netStatus").textContent = "";
   $("lobbyBox").style.display = "block";
   $("codeDisplay").style.display = "none";
-  $("lobbyTitle").textContent = "Hızlı Eşleşme Aranıyor...";
-  $("lobbySub").textContent = "Açık lobiler taranıyor, lütfen bekleyin...";
+  $("lobbyTitle").textContent = "Hızlı Eşleşme Başlatıldı...";
+  $("lobbySub").textContent = "Eşzamanlı çakışma koruması devrede, rakip aranıyor...";
 
-  const slots = ["BK-LOBBY-1", "BK-LOBBY-2", "BK-LOBBY-3"];
-  let idx = 0;
+  const slots = ["BK-QM-LIVE-1", "BK-QM-LIVE-2", "BK-QM-LIVE-3"];
 
-  function trySlot() {
-    if (idx >= slots.length) {
-      $("lobbyTitle").textContent = "Yeni Eşleşme Lobisi Açıldı";
-      $("lobbySub").textContent = "Diğer oyuncular 'Hızlı Eşleşme' bastığında otomatik bağlanacak...";
-      hostOnId("BK-LOBBY-1");
+  function runMatchCycle() {
+    if (searchCanceled || matchStarted) return;
+
+    let sIdx = 0;
+    function scanNext() {
+      if (searchCanceled || matchStarted) return;
+      if (sIdx >= slots.length) {
+        const jitter = Math.floor(Math.random() * 1400) + 200;
+        qmLoopTimer = setTimeout(() => {
+          if (!searchCanceled && !matchStarted) {
+            becomeQuickHost(slots, 0);
+          }
+        }, jitter);
+        return;
+      }
+
+      const targetId = slots[sIdx];
+      const probe = new Peer();
+      let done = false;
+
+      const nextProbe = () => {
+        if (done) return;
+        done = true;
+        try { probe.destroy(); } catch(e) {}
+        sIdx++;
+        scanNext();
+      };
+
+      const t = setTimeout(nextProbe, 1600);
+
+      probe.on("open", () => {
+        if (searchCanceled || matchStarted) { clearTimeout(t); try { probe.destroy(); } catch(e) {} return; }
+        const c = probe.connect(targetId, { reliable: true });
+
+        c.on("open", () => {
+          if (done || searchCanceled || matchStarted) { try { c.close(); } catch(e) {} return; }
+          done = true;
+          clearTimeout(t);
+          peer = probe;
+          conn = c;
+          mode = "online";
+          isHost = false;
+          setupConn();
+          startOnlineMatch();
+        });
+
+        c.on("error", () => {
+          clearTimeout(t);
+          nextProbe();
+        });
+      });
+
+      probe.on("error", () => {
+        clearTimeout(t);
+        nextProbe();
+      });
+    }
+
+    scanNext();
+  }
+
+  function becomeQuickHost(slotList, idx) {
+    if (searchCanceled || matchStarted) return;
+    if (idx >= slotList.length) {
+      qmLoopTimer = setTimeout(runMatchCycle, 1200);
       return;
     }
-    const targetId = slots[idx];
-    const tempPeer = new Peer();
-    tempPeer.on("open", () => {
-      const testConn = tempPeer.connect(targetId, { reliable: true });
-      let connected = false;
-      const timer = setTimeout(() => {
-        if (!connected) {
-          try { testConn.close(); tempPeer.destroy(); } catch(e) {}
-          idx++;
-          trySlot();
-        }
-      }, 1800);
 
-      testConn.on("open", () => {
-        connected = true;
-        clearTimeout(timer);
-        peer = tempPeer;
-        conn = testConn;
-        mode = "online";
-        isHost = false;
-        setupConn();
-        startOnlineMatch();
-      });
+    const hostId = slotList[idx];
+    const hPeer = new Peer(hostId);
+    let hostSettled = false;
+
+    hPeer.on("open", () => {
+      if (searchCanceled || matchStarted) { try { hPeer.destroy(); } catch(e) {} return; }
+      peer = hPeer;
+      $("lobbyTitle").textContent = "Rakip Bekleniyor...";
+      $("lobbySub").textContent = "Başka bir oyuncu 'Hızlı Eşleşme' bastığında otomatik bağlanacak...";
+
+      qmLoopTimer = setTimeout(() => {
+        if (!searchCanceled && !matchStarted && !conn) {
+          hostSettled = true;
+          try { hPeer.destroy(); } catch(e) {}
+          peer = null;
+          runMatchCycle();
+        }
+      }, 4200 + Math.floor(Math.random() * 1500));
     });
-    tempPeer.on("error", () => {
-      try { tempPeer.destroy(); } catch(e) {}
-      idx++;
-      trySlot();
+
+    hPeer.on("connection", inc => {
+      if (hostSettled || searchCanceled || matchStarted || conn) {
+        try { inc.close(); } catch(e) {}
+        return;
+      }
+      hostSettled = true;
+      if (qmLoopTimer) { clearTimeout(qmLoopTimer); qmLoopTimer = null; }
+      conn = inc;
+      mode = "online";
+      isHost = true;
+      setupConn();
+      if (conn.open) {
+        startOnlineMatch();
+      } else {
+        conn.on("open", () => {
+          startOnlineMatch();
+        });
+      }
+    });
+
+    hPeer.on("error", err => {
+      if (hostSettled) return;
+      hostSettled = true;
+      try { hPeer.destroy(); } catch(e) {}
+      if (searchCanceled || matchStarted) return;
+      if (err.type === "unavailable-id") {
+        runMatchCycle();
+      } else {
+        qmLoopTimer = setTimeout(runMatchCycle, 1500);
+      }
     });
   }
 
-  trySlot();
+  runMatchCycle();
 }
 
-function hostOnId(fullId, displayCode = null) {
+function hostPrivateId(fullId, displayCode) {
   cleanupPeer();
+  searchCanceled = false;
+  matchStarted = false;
   peer = new Peer(fullId);
   peer.on("open", () => {
-    if (displayCode) {
-      $("lobbyTitle").textContent = "Özel Oda Hazır!";
-      $("codeDisplay").style.display = "inline-block";
-      $("codeDisplay").textContent = displayCode;
-      $("lobbySub").textContent = "Bu kodu arkadaşına gönder. Bağlandığı an maç başlar.";
-    }
+    $("lobbyTitle").textContent = "Özel Oda Hazır!";
+    $("codeDisplay").style.display = "inline-block";
+    $("codeDisplay").textContent = displayCode;
+    $("lobbySub").textContent = "Bu kodu arkadaşına gönder. Bağlandığı an maç başlar.";
   });
   peer.on("connection", c => {
-    if (conn) { c.close(); return; }
+    if (conn || matchStarted) { try { c.close(); } catch(e) {} return; }
     conn = c;
     mode = "online";
     isHost = true;
     setupConn();
-    conn.on("open", () => {
+    if (conn.open) {
       startOnlineMatch();
-    });
+    } else {
+      conn.on("open", () => {
+        startOnlineMatch();
+      });
+    }
   });
   peer.on("error", err => {
-    if (err.type === "unavailable-id" && !displayCode) {
-      hostOnId("BK-LOBBY-" + Math.floor(Math.random() * 90 + 10));
-    } else {
-      $("netStatus").textContent = "Oda hatası: " + err.type;
-      $("lobbyBox").style.display = "none";
-    }
+    $("netStatus").textContent = "Oda hatası: " + err.type;
+    $("lobbyBox").style.display = "none";
   });
 }
 
@@ -242,7 +341,7 @@ function createPrivateRoom() {
   $("lobbyTitle").textContent = "Oda oluşturuluyor...";
   $("lobbySub").textContent = "";
   const code = Math.random().toString(36).substring(2, 7).toUpperCase();
-  hostOnId("BK-PRIV-" + code, code);
+  hostPrivateId("BK-PRIV-" + code, code);
 }
 
 function joinPrivateRoom() {
@@ -253,6 +352,8 @@ function joinPrivateRoom() {
     return;
   }
   cleanupPeer();
+  searchCanceled = false;
+  matchStarted = false;
   $("netStatus").textContent = "";
   $("lobbyBox").style.display = "block";
   $("codeDisplay").style.display = "none";
@@ -308,17 +409,26 @@ function setupConn() {
   });
 
   conn.on("close", () => {
-    $("msg").textContent = "Rakibin bağlantısı koptu!";
-    showArea("none");
+    if ($("gameBox").style.display === "block" && matchStarted) {
+      $("msg").textContent = "Rakibin bağlantısı koptu!";
+      showArea("none");
+    }
   });
 }
 
 function startOnlineMatch() {
+  if (matchStarted) return;
+  matchStarted = true;
+  if (qmLoopTimer) { clearTimeout(qmLoopTimer); qmLoopTimer = null; }
   initVars();
   $("lobbyBox").style.display = "none";
   $("menuBox").style.display = "none";
   $("gameBox").style.display = "block";
-  if (isHost) setupTurn();
+  if (isHost) {
+    setTimeout(() => {
+      setupTurn();
+    }, 300);
+  }
 }
 
 function startBot() {
