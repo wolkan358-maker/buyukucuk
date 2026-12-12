@@ -10,11 +10,11 @@
   body { margin: 0; background: #0b0f19; color: #f1f5f9; display: flex; flex-direction: column; align-items: center; padding: 16px; min-height: 100vh; }
   .box { background: #151c2c; border: 1px solid #2a3650; border-radius: 14px; padding: 20px; width: 100%; max-width: 600px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .menu { display: flex; flex-direction: column; gap: 14px; text-align: center; }
-  .top { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.15rem; }
-  .tag { background: #0284c7; padding: 5px 14px; border-radius: 20px; font-size: 0.9rem; }
+  .top { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.15rem; gap: 8px; }
+  .tag { background: #0284c7; padding: 5px 14px; border-radius: 20px; font-size: 0.9rem; white-space: nowrap; }
   .arena { display: flex; justify-content: center; gap: 30px; margin: 22px 0; }
   .card { width: 115px; height: 155px; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 2.7rem; font-weight: 800; border: 3px solid #475569; background: #0f172a; transition: all 0.25s; }
-  .card small { font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px; letter-spacing: 0.5px; }
+  .card small { font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px; letter-spacing: 0.5px; text-align: center; padding: 0 4px; }
   .dealer { border-color: #eab308; color: #facc15; }
   .secret { background: #1e3a8a; border-color: #3b82f6; color: #93c5fd; }
   .revealed { background: #f8fafc; border-color: #22c55e; color: #0f172a; }
@@ -25,6 +25,7 @@
   .cbtn:disabled { opacity: 0.2; cursor: not-allowed; }
   .row { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
   input { padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; text-align: center; }
+  input:focus { outline: none; border-color: #38bdf8; }
   button.btn { padding: 11px 18px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; font-size: 0.95rem; color: #fff; transition: 0.15s; }
   button.btn:hover:not(:disabled) { filter: brightness(1.1); }
   button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -34,10 +35,10 @@
   .b-next { background: #2563eb; width: 100%; font-size: 1.05rem; }
   .b-match { background: #9333ea; width: 100%; font-size: 1.05rem; }
   .b-rst { background: #475569; }
-  .footer-bar { margin-top: 18px; padding-top: 12px; border-top: 1px solid #2a3650; display: flex; justify-content: flex-end; }
+  .footer-bar { margin-top: 18px; padding-top: 12px; border-top: 1px solid #2a3650; display: flex; justify-content: space-between; align-items: center; }
   .room-box { background: #0f172a; border: 1px dashed #3b82f6; border-radius: 10px; padding: 14px; }
   .room-code { font-size: 1.6rem; font-weight: 800; color: #facc15; letter-spacing: 3px; margin: 6px 0; user-select: all; }
-  .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-top: 6px; }
+  .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -45,6 +46,10 @@
 <div class="box menu" id="menuBox">
   <h2 style="margin:0;color:#38bdf8;font-size:1.6rem;">Büyük ya da Küçük</h2>
   <p style="margin:0;color:#94a3b8;font-size:0.9rem;">Online Çok Oyunculu & Bot Modu</p>
+
+  <div class="row" style="margin-top:4px;">
+    <input type="text" id="nickInput" placeholder="Takma Adın (Nickname)" maxlength="14" style="width:100%;max-width:280px;">
+  </div>
 
   <div class="section-title">Online Oyna (İnternet Üzerinden)</div>
   <button class="btn b-match" id="matchBtn" onclick="quickMatch()">Hızlı Eşleşme (Rastgele Rakip Ara)</button>
@@ -70,9 +75,9 @@
 
 <div class="box" id="gameBox" style="display:none">
   <div class="top">
-    <div>Sen: <span id="pC" style="color:#4ade80">10</span> Fiş</div>
+    <div><span id="pName">Sen</span>: <span id="pC" style="color:#4ade80">10</span> Fiş</div>
     <div class="tag" id="rTag">1 / 18. Tur</div>
-    <div>Rakip: <span id="aC" style="color:#f87171">10</span> Fiş</div>
+    <div><span id="aName">Rakip</span>: <span id="aC" style="color:#f87171">10</span> Fiş</div>
   </div>
 
   <div class="arena">
@@ -88,8 +93,8 @@
 
   <div id="areaBet" style="display:none">
     <div class="row">
-      <input type="number" id="betVal" min="0" value="1" style="width:85px">
-      <button class="btn b-all" onclick="document.getElementById('betVal').value=pC">All-in</button>
+      <input type="number" id="betVal" min="1" value="1" style="width:85px">
+      <button class="btn b-all" onclick="document.getElementById('betVal').value=Math.max(1, pC)">All-in</button>
       <button class="btn b-big" onclick="submitBet('BIG')">BÜYÜK</button>
       <button class="btn b-small" onclick="submitBet('SMALL')">KÜÇÜK</button>
     </div>
@@ -100,6 +105,7 @@
   </div>
 
   <div class="footer-bar">
+    <button class="btn b-rst" id="soundBtn" style="padding:6px 12px;font-size:0.8rem" onclick="toggleSound()">Ses: Açık</button>
     <button class="btn b-rst" style="padding:6px 12px;font-size:0.8rem" onclick="leaveGame()">Ana Menü</button>
   </div>
 </div>
@@ -112,6 +118,12 @@ let conn = null;
 let searchCanceled = false;
 let qmLoopTimer = null;
 let matchStarted = false;
+let soundOn = true;
+let audioCtx = null;
+
+let myNick = "Oyuncu";
+let oppNick = "Rakip";
+
 let r, pC, aC, pH, aH, pD, aD, dCard;
 let myPlayedCard = null;
 let oppPlayedCard = null;
@@ -121,6 +133,68 @@ let readyNext = false;
 let oppReadyNext = false;
 
 const $ = id => document.getElementById(id);
+
+try {
+  const savedNick = localStorage.getItem("bk_nickname");
+  if (savedNick) $("nickInput").value = savedNick;
+} catch(e) {}
+
+function resolveMyNick() {
+  const raw = $("nickInput").value.trim().replace(/[<>]/g, "");
+  myNick = raw || "Oyuncu";
+  try { localStorage.setItem("bk_nickname", myNick); } catch(e) {}
+  $("pName").textContent = myNick;
+}
+
+function playTone(type) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const makeNote = (freq, start, dur, wave = "sine", vol = 0.14) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(vol, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur);
+    };
+
+    if (type === "card") {
+      makeNote(420, 0, 0.08, "triangle", 0.15);
+      makeNote(620, 0.04, 0.09, "triangle", 0.12);
+    } else if (type === "bet") {
+      makeNote(880, 0, 0.07, "sine", 0.13);
+      makeNote(1180, 0.06, 0.11, "sine", 0.12);
+    } else if (type === "win") {
+      makeNote(523.25, 0, 0.12, "triangle", 0.16);
+      makeNote(659.25, 0.10, 0.12, "triangle", 0.16);
+      makeNote(783.99, 0.20, 0.22, "triangle", 0.18);
+    } else if (type === "lose") {
+      makeNote(340, 0, 0.15, "sawtooth", 0.10);
+      makeNote(240, 0.13, 0.24, "sawtooth", 0.10);
+    } else if (type === "tie") {
+      makeNote(440, 0, 0.10, "sine", 0.12);
+      makeNote(440, 0.13, 0.12, "sine", 0.12);
+    } else if (type === "match") {
+      makeNote(440, 0, 0.10, "triangle", 0.15);
+      makeNote(554.37, 0.09, 0.10, "triangle", 0.15);
+      makeNote(659.25, 0.18, 0.20, "triangle", 0.16);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "Ses: Açık" : "Ses: Kapalı";
+  if (soundOn) playTone("card");
+}
 
 function popRand(arr) {
   return arr.splice(Math.floor(Math.random() * arr.length), 1).pop();
@@ -167,6 +241,7 @@ function checkPeerLib() {
 
 function quickMatch() {
   if (!checkPeerLib()) return;
+  resolveMyNick();
   cleanupPeer();
   searchCanceled = false;
   matchStarted = false;
@@ -174,7 +249,7 @@ function quickMatch() {
   $("lobbyBox").style.display = "block";
   $("codeDisplay").style.display = "none";
   $("lobbyTitle").textContent = "Hızlı Eşleşme Başlatıldı...";
-  $("lobbySub").textContent = "Eşzamanlı çakışma koruması devrede, rakip aranıyor...";
+  $("lobbySub").textContent = "Rakip aranıyor, lütfen bekleyin...";
 
   const slots = ["BK-QM-LIVE-1", "BK-QM-LIVE-2", "BK-QM-LIVE-3"];
 
@@ -335,6 +410,7 @@ function hostPrivateId(fullId, displayCode) {
 
 function createPrivateRoom() {
   if (!checkPeerLib()) return;
+  resolveMyNick();
   $("netStatus").textContent = "";
   $("lobbyBox").style.display = "block";
   $("codeDisplay").style.display = "none";
@@ -346,6 +422,7 @@ function createPrivateRoom() {
 
 function joinPrivateRoom() {
   if (!checkPeerLib()) return;
+  resolveMyNick();
   const code = $("joinInput").value.trim().toUpperCase();
   if (!code) {
     $("netStatus").textContent = "Lütfen geçerli bir oda kodu girin.";
@@ -386,7 +463,12 @@ function joinPrivateRoom() {
 
 function setupConn() {
   conn.on("data", d => {
-    if (d.type === "TURN_START") {
+    if (d.type === "HELLO_NICK") {
+      const clean = String(d.nick || "Rakip").trim().replace(/[<>]/g, "").slice(0, 14);
+      oppNick = clean || "Rakip";
+      $("aName").textContent = oppNick;
+      if (!isMyComp()) $("sLbl").textContent = oppNick.toUpperCase() + " KARTI";
+    } else if (d.type === "TURN_START") {
       r = d.r;
       dCard = d.dCard;
       pD = d.guestDeck;
@@ -394,10 +476,12 @@ function setupConn() {
       beginRoundUI();
     } else if (d.type === "CARD_SELECTED") {
       oppPlayedCard = d.card;
+      playTone("card");
       if (isMyComp()) checkResolve();
-      else $("msg").textContent = "Rakip kapalı kartını koydu! Büyük mü Küçük mü?";
+      else $("msg").textContent = `${oppNick} kapalı kartını koydu! Büyük mü Küçük mü?`;
     } else if (d.type === "BET_PLACED") {
       oppBetData = d.bet;
+      playTone("bet");
       checkResolve();
     } else if (d.type === "NEXT_READY") {
       oppReadyNext = true;
@@ -410,7 +494,7 @@ function setupConn() {
 
   conn.on("close", () => {
     if ($("gameBox").style.display === "block" && matchStarted) {
-      $("msg").textContent = "Rakibin bağlantısı koptu!";
+      $("msg").textContent = `${oppNick} oyundan ayrıldı (bağlantı koptu)!`;
       showArea("none");
     }
   });
@@ -419,22 +503,35 @@ function setupConn() {
 function startOnlineMatch() {
   if (matchStarted) return;
   matchStarted = true;
+  playTone("match");
   if (qmLoopTimer) { clearTimeout(qmLoopTimer); qmLoopTimer = null; }
+  oppNick = "Rakip";
+  $("pName").textContent = myNick;
+  $("aName").textContent = oppNick;
   initVars();
   $("lobbyBox").style.display = "none";
   $("menuBox").style.display = "none";
   $("gameBox").style.display = "block";
-  if (isHost) {
-    setTimeout(() => {
+
+  setTimeout(() => {
+    if (conn && conn.open) {
+      conn.send({ type: "HELLO_NICK", nick: myNick });
+    }
+    if (isHost) {
       setupTurn();
-    }, 300);
-  }
+    }
+  }, 300);
 }
 
 function startBot() {
   cleanupPeer();
+  resolveMyNick();
+  playTone("match");
   mode = "bot";
   isHost = true;
+  oppNick = "Bot";
+  $("pName").textContent = myNick;
+  $("aName").textContent = oppNick;
   initVars();
   $("menuBox").style.display = "none";
   $("gameBox").style.display = "block";
@@ -483,9 +580,9 @@ function beginRoundUI() {
   if (r > 18) {
     showArea("none");
     $("rTag").textContent = "MAÇ BİTTİ";
-    if (pC > aC) $("msg").textContent = `TEBRİKLER! ${pC} - ${aC} SKORLA KAZANDIN!`;
-    else if (aC > pC) $("msg").textContent = `RAKİP ${aC} - ${pC} SKORLA KAZANDI!`;
-    else $("msg").textContent = `BERABERE! (${pC} - ${aC})`;
+    if (pC > aC) { $("msg").textContent = `TEBRİKLER ${myNick}! ${pC} - ${aC} SKORLA KAZANDIN!`; playTone("win"); }
+    else if (aC > pC) { $("msg").textContent = `${oppNick.toUpperCase()} ${aC} - ${pC} SKORLA KAZANDI!`; playTone("lose"); }
+    else { $("msg").textContent = `BERABERE! (${pC} - ${aC})`; playTone("tie"); }
     refresh();
     return;
   }
@@ -496,7 +593,7 @@ function beginRoundUI() {
   $("dCard").textContent = dCard;
 
   if (isMyComp()) {
-    $("sLbl").textContent = "SENİN KARTIN";
+    $("sLbl").textContent = myNick.toUpperCase();
     $("msg").textContent = "Sen YARIŞMACISIN: Elinden bir kart seç!";
     showArea("areaCard");
     if (mode === "bot") {
@@ -507,10 +604,17 @@ function beginRoundUI() {
       oppBetData = { amount: amt, dir: dir };
     }
   } else {
-    $("sLbl").textContent = "RAKİP KARTI";
+    $("sLbl").textContent = oppNick.toUpperCase();
     const bv = $("betVal");
-    bv.max = pC;
-    bv.value = Math.min(2, pC);
+    if (pC <= 0) {
+      bv.min = 0;
+      bv.max = 0;
+      bv.value = 0;
+    } else {
+      bv.min = 1;
+      bv.max = pC;
+      bv.value = 1;
+    }
     showArea("areaBet");
     if (mode === "bot") {
       const hi = aH.filter(x => x > dCard);
@@ -518,18 +622,19 @@ function beginRoundUI() {
       oppPlayedCard = (hi.length && (dCard <= 4 || Math.random() < 0.55))
         ? hi[Math.floor(Math.random() * hi.length)]
         : (lo.length ? lo[Math.floor(Math.random() * lo.length)] : aH[0]);
-      $("msg").textContent = "Sen BAHİSÇİSİN: Rakip kartını koydu, bahsini yap!";
+      $("msg").textContent = `Sen BAHİSÇİSİN: ${oppNick} kartını koydu, bahsini yap!`;
     } else {
-      $("msg").textContent = "Sen BAHİSÇİSİN: Rakibin kart seçmesi bekleniyor...";
+      $("msg").textContent = `Sen BAHİSÇİSİN: ${oppNick} kart seçiyor, bekleniyor...`;
     }
   }
   refresh();
 }
 
 function playCard(c) {
+  playTone("card");
   myPlayedCard = c;
   showArea("none");
-  $("msg").textContent = "Kartını kapalı koydun, rakibin bahsi bekleniyor...";
+  $("msg").textContent = `Kartını kapalı koydun, ${oppNick} bahis yapıyor...`;
   if (mode === "online" && conn && conn.open) {
     conn.send({ type: "CARD_SELECTED", card: c });
   }
@@ -538,11 +643,20 @@ function playCard(c) {
 
 function submitBet(dir) {
   if (mode === "online" && oppPlayedCard === null) {
-    $("msg").textContent = "Önce rakibin kartını koymasını bekle!";
+    $("msg").textContent = `Önce ${oppNick} kartını koysun, bekle!`;
     return;
   }
-  const amount = Math.max(0, Math.min(pC, parseInt($("betVal").value) || 0));
-  myBetData = { amount: amount, dir: dir };
+  let rawVal = parseInt($("betVal").value);
+  if (pC <= 0) {
+    rawVal = 0;
+  } else {
+    if (isNaN(rawVal) || rawVal < 1) rawVal = 1;
+    if (rawVal > pC) rawVal = pC;
+  }
+  $("betVal").value = rawVal;
+  playTone("bet");
+
+  myBetData = { amount: rawVal, dir: dir };
   showArea("none");
   if (mode === "online" && conn && conn.open) {
     conn.send({ type: "BET_PLACED", bet: myBetData });
@@ -553,43 +667,50 @@ function submitBet(dir) {
 function checkResolve() {
   if (isMyComp() && myPlayedCard !== null && oppBetData !== null) {
     pH.splice(pH.indexOf(myPlayedCard), 1);
-    reveal(myPlayedCard, "SENİN KARTIN");
+    reveal(myPlayedCard, myNick.toUpperCase());
     const gain = myPlayedCard > dCard ? myPlayedCard - dCard : 0;
     pC += gain;
-    let bTxt = "Rakip pas geçti.";
+    let bTxt = `${oppNick} fişi kalmadığı için bahis oynayamadı.`;
     if (oppBetData.amount > 0) {
       if (myPlayedCard === dCard) {
-        bTxt = `Rakip ${oppBetData.amount} fiş ${oppBetData.dir} oynadı (Eşitlik: İade).`;
+        bTxt = `${oppNick} ${oppBetData.amount} fiş ${oppBetData.dir} oynadı (Eşitlik: İade).`;
       } else if ((oppBetData.dir === "BIG" && myPlayedCard > dCard) || (oppBetData.dir === "SMALL" && myPlayedCard < dCard)) {
         aC += oppBetData.amount;
-        bTxt = `Rakip ${oppBetData.amount} fiş ${oppBetData.dir} BİLDİ (+${oppBetData.amount}).`;
+        bTxt = `${oppNick} ${oppBetData.amount} fiş ${oppBetData.dir} BİLDİ (+${oppBetData.amount}).`;
       } else {
         aC -= oppBetData.amount;
-        bTxt = `Rakip ${oppBetData.amount} fiş ${oppBetData.dir} BİLEMEDİ (-${oppBetData.amount}).`;
+        bTxt = `${oppNick} ${oppBetData.amount} fiş ${oppBetData.dir} BİLEMEDİ (-${oppBetData.amount}).`;
       }
     }
+    if (gain > 0) playTone("win");
+    else if (myPlayedCard === dCard) playTone("tie");
+    else playTone("card");
+
     $("msg").textContent = `Kartın ${myPlayedCard} (+${gain} fiş). ${bTxt}`;
     $("nextBtn").textContent = "Sonraki Tura Geç";
     showArea("areaNext");
     refresh();
   } else if (!isMyComp() && oppPlayedCard !== null && myBetData !== null) {
     aH.splice(aH.indexOf(oppPlayedCard), 1);
-    reveal(oppPlayedCard, "RAKİP KARTI");
+    reveal(oppPlayedCard, oppNick.toUpperCase());
     const gain = oppPlayedCard > dCard ? oppPlayedCard - dCard : 0;
     aC += gain;
-    let bTxt = "Pas geçtin.";
+    let bTxt = "Fişin kalmadığı için bahis oynayamadın.";
     if (myBetData.amount > 0) {
       if (oppPlayedCard === dCard) {
         bTxt = `${myBetData.amount} fiş ${myBetData.dir} oynadın (Eşitlik: İade).`;
+        playTone("tie");
       } else if ((myBetData.dir === "BIG" && oppPlayedCard > dCard) || (myBetData.dir === "SMALL" && oppPlayedCard < dCard)) {
         pC += myBetData.amount;
         bTxt = `${myBetData.amount} fiş ${myBetData.dir} BİLDİN (+${myBetData.amount})!`;
+        playTone("win");
       } else {
         pC -= myBetData.amount;
         bTxt = `${myBetData.amount} fiş ${myBetData.dir} BİLEMEDİN (-${myBetData.amount}).`;
+        playTone("lose");
       }
     }
-    $("msg").textContent = `Rakip ${oppPlayedCard} açtı (+${gain} fiş). ${bTxt}`;
+    $("msg").textContent = `${oppNick} ${oppPlayedCard} açtı (+${gain} fiş). ${bTxt}`;
     $("nextBtn").textContent = "Sonraki Tura Geç";
     showArea("areaNext");
     refresh();
@@ -597,13 +718,14 @@ function checkResolve() {
 }
 
 function requestNext() {
+  playTone("card");
   if (mode === "bot") {
     r++;
     setupTurn();
     return;
   }
   readyNext = true;
-  $("nextBtn").textContent = "Rakibin onaylaması bekleniyor...";
+  $("nextBtn").textContent = `${oppNick} onaylıyor, bekleniyor...`;
   if (conn && conn.open) {
     conn.send({ type: "NEXT_READY" });
   }
